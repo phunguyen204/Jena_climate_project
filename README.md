@@ -30,10 +30,9 @@ Dự án triển khai trọn vẹn **đường ống Khai thác dữ liệu 4 b�
 ## 3. Cấu trúc thư mục dự án
 
 ```text
-jena-climate-data-mining/
+Jena_climate_project/
 ├── PROJECT_SPEC.md                        # Đặc tả kỹ thuật chi tiết cho toàn bộ pipeline
 ├── README.md                              # Tài liệu giới thiệu & hướng dẫn chạy dự án
-├── AI_usage.md                            # Nhật ký minh bạch việc sử dụng công cụ AI
 ├── requirements.txt                       # Danh sách thư viện Python cần thiết
 ├── .gitignore                             # Chặn đẩy file dữ liệu gốc >43MB và file tạm lên GitHub
 ├── docs/
@@ -68,8 +67,8 @@ jena-climate-data-mining/
 ### Bước 1: Clone repository và tạo môi trường ảo `.venv`
 
 ```bash
-git clone https://github.com/<ten-tai-khoan>/jena-climate-data-mining.git
-cd jena-climate-data-mining
+git clone https://github.com/phunguyen204/Jena_climate_project.git
+cd Jena_climate_project
 
 # Tạo môi trường ảo .venv
 python -m venv .venv

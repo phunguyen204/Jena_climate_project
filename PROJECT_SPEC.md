@@ -31,10 +31,9 @@
 ## 3. Cấu trúc thư mục chuẩn
 
 ```text
-jena-climate-data-mining/
+Jena_climate_project/
 ├── PROJECT_SPEC.md                        # Đặc tả kỹ thuật gốc (file này)
 ├── README.md                              # Hướng dẫn cài đặt .venv, chạy pipeline & smoke test
-├── AI_usage.md                            # Nhật ký minh bạch việc sử dụng AI
 ├── requirements.txt                       # Danh sách thư viện Python cho .venv
 ├── .gitignore                             # Chặn .venv/, data/raw/ và file tạm lên GitHub
 ├── docs/
@@ -181,4 +180,4 @@ Chạy độc lập bằng lệnh `python tests/smoke_test.py` sau khi hoàn t�
 2. **CẤM xáo trộn thời gian & rò rỉ dữ liệu:** Tuyệt đối không dùng `train_test_split(..., shuffle=True)` trên chuỗi thời gian; bắt buộc chia cứng tại mốc `2013-01-01` và chỉ `fit` scaler trên tập 2009–2012.
 3. **CẤM dùng Deep Learning:** Không cài đặt TensorFlow, PyTorch, LSTM, GRU hay Transformer. Giữ đúng 3 mô hình dự báo gọn nhẹ (`Persistence Baseline`, `Ridge Regression`, `HistGradientBoostingRegressor`) để chạy nhanh trên CPU trong vài giây và dễ giải trình khi vấn đáp.
 4. **CHẠY THẬT & XÁC MINH THẬT:** Sau khi viết code, bắt buộc chạy thực tế cả 2 script trong `src/` rồi chạy `python tests/smoke_test.py` để xác nhận toàn bộ đầu ra đạt `PASS` và không có lỗi font tiếng Việt/chồng chữ trên biểu đồ.
-5. **TÀI LIỆU ĐỒNG BỘ:** Cập nhật `requirements.txt`, `README.md` và `AI_usage.md` bằng số liệu thật trích xuất từ `outputs/tables/`.
+5. **TÀI LIỆU ĐỒNG BỘ:** Cập nhật `requirements.txt`, `README.md` bằng số liệu thật trích xuất từ `outputs/tables/`.
