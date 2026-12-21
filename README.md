@@ -38,7 +38,7 @@ jena-climate-data-mining/
 ├── .gitignore                             # Chặn đẩy file dữ liệu gốc >43MB và file tạm lên GitHub
 ├── docs/
 │   ├── Ke_Hoach_Do_An_Jena_Climate.docx   # Đề cương kế hoạch đã được giảng viên duyệt
-│   └── Phan_Cong_Cong_Viec_Jena_Climate-v3.xlsx  # Bảng phân công lập trình & lịch trình 5 ngày
+│   └── Phan_Cong_Cong_Viec_Jena_Climate.xlsx  # Bảng phân công lập trình & lịch trình 5 ngày
 ├── data/
 │   ├── raw/                               # Đặt tệp gốc jena_climate_2009_2016.csv tại đây
 │   └── processed/                         # Lưu dữ liệu sạch jena_hourly_clean.parquet

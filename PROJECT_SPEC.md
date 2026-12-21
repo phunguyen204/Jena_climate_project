@@ -39,7 +39,7 @@ jena-climate-data-mining/
 ├── .gitignore                             # Chặn .venv/, data/raw/ và file tạm lên GitHub
 ├── docs/
 │   ├── Ke_Hoach_Do_An_Jena_Climate.docx
-│   └── Phan_Cong_Cong_Viec_Jena_Climate-v3.xlsx
+│   └── Phan_Cong_Cong_Viec_Jena_Climate.xlsx
 ├── data/
 │   ├── raw/
 │   │   └── jena_climate_2009_2016.csv     # File gốc từ Kaggle (không push lên GitHub)
