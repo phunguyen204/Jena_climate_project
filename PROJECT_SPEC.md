@@ -24,7 +24,7 @@
   * *EDA & Lấy mẫu:* So sánh 3 mức phân giải (`10 phút` vs `1 giờ` vs `1 ngày`) qua `Mean`, `Median`, `Trimmed Mean (5%)`, `Std`, `P25–P99`; trực quan hóa chu kỳ 24h và chu kỳ 365 ngày.
   * *Khai phá đối chứng:* Chạy **K-Means** ($K = 4$ chế độ thời tiết) trên 2 bản *(Thô chưa làm sạch/chưa chuẩn hóa vs Đã làm sạch/chuẩn hóa)*; phát hiện thời tiết cực đoan bằng Z-score / IQR theo từng mùa.
   * *Dự báo & Kiểm chứng:* Dự đoán nhiệt độ `T (degC)` sau 24 giờ ($t + 24\text{h}$) bằng mô hình cơ sở (**Persistence Baseline**), **Ridge Regression** và **HistGradientBoostingRegressor**; đo `MAE`, `RMSE`, $R^2$ trên 2013–2016. Kết hợp kiểm định **Kruskal-Wallis / Mann-Whitney U + hiệu chỉnh Bonferroni** ($\alpha_{\text{bonf}} = 0.05 / m$) và kiểm chứng độ ổn định cụm qua 2 giai đoạn.
-* **How:** Cài đặt gọn nhẹ trong đúng **2 script Python** ở `src/` (tổng $< 450$ dòng code), sinh cố định **5 bảng CSV** và **4 biểu đồ PNG 300 DPI**, kèm 1 script kiểm thử nhanh `tests/smoke_test.py` để nghiệm thu tự động.
+* **How:** Cài đặt gọn nhẹ trong đúng **2 script Python** ở `src/` (tổng $< 450$ dòng code), sinh cố định **5 bảng CSV** và **4 biểu đồ PNG 300 DPI**, kèm thư mục `tests/` gồm **3 tệp kiểm thử độc lập theo thành viên** (`test_phu_script01.py`, `test_tan_script02_p1.py`, `test_thai_script02_p2.py`) để mỗi thành viên tự viết và chạy kiểm thử phần bài làm của mình đạt `PASS` 100% trước khi merge.
 
 ---
 
@@ -33,7 +33,7 @@
 ```text
 Jena_climate_project/
 ├── PROJECT_SPEC.md                        # Đặc tả kỹ thuật gốc (file này)
-├── README.md                              # Hướng dẫn cài đặt .venv, chạy pipeline & smoke test
+├── README.md                              # Hướng dẫn cài đặt .venv, chạy pipeline & bộ kiểm thử cá nhân
 ├── requirements.txt                       # Danh sách thư viện Python cho .venv
 ├── .gitignore                             # Chặn .venv/, data/raw/ và file tạm lên GitHub
 ├── docs/
@@ -48,7 +48,9 @@ Jena_climate_project/
 │   ├── 01_audit_clean_eda.py              # Bước 1 & 2 (<= 220 dòng)
 │   └── 02_mining_and_verify.py            # Bước 3 & 4 (<= 220 dòng)
 ├── tests/
-│   └── smoke_test.py                      # Kiểm thử nhanh đầu ra & sanity check số liệu (<= 80 dòng)
+│   ├── test_phu_script01.py               # Kiểm thử độc lập phần việc Phú (Script 01: CV-01 -> CV-04)
+│   ├── test_tan_script02_p1.py            # Kiểm thử độc lập phần việc Tân (Script 02 Phần 1: CV-05 -> CV-08)
+│   └── test_thai_script02_p2.py           # Kiểm thử độc lập phần việc Thái (Script 02 Phần 2: CV-09 -> CV-10)
 └── outputs/
     ├── tables/                            # Đúng 5 file CSV (xem Mục 5)
     └── figures/                           # Đúng 4 file PNG 300 DPI (xem Mục 5)
@@ -142,19 +144,15 @@ Jena_climate_project/
 
 ---
 
-### Smoke Test: `tests/smoke_test.py` (Tối đa \~80 dòng, chạy ở Giai đoạn 4)
+### Kiểm thử độc lập theo thành viên (`tests/test_<ten>_*.py`)
 
-Chạy độc lập bằng lệnh `python tests/smoke_test.py` sau khi hoàn tất 2 script trong `src/` để kiểm tra nhanh toàn bộ đầu ra và chất lượng số liệu:
+Nhóm **không dùng tệp kiểm thử chung chung** mà yêu cầu mỗi thành viên sau khi hoàn thành phần việc của mình phải tự viết và chạy tệp kiểm thử chuyên sâu tương ứng trong `tests/` đạt `PASS` 100% trước khi tạo Pull Request vào `main` (chạy trực tiếp bằng `python tests/test_<...>.py` hoặc `pytest tests/ -v`):
 
-1. **Kiểm tra sự tồn tại & dung lượng tệp:** Xác nhận tồn tại đầy đủ `data/processed/jena_hourly_clean.parquet`, 5 tệp CSV trong `outputs/tables/` và 4 tệp PNG trong `outputs/figures/`, tất cả đều có kích thước $> 0$ byte.
-2. **Kiểm tra chất lượng tập dữ liệu sạch:** Đọc `jena_hourly_clean.parquet` và kiểm tra:
-   * Không còn bất kỳ giá trị `NaN` hoặc `inf` nào.
-   * `wv (m/s) >= 0` và `max. wv (m/s) >= 0`.
-   * Chỉ mục thời gian tăng dần nghiêm ngặt, không trùng lặp, bao phủ đủ 2 giai đoạn `2009–2012` và `2013–2016`.
-3. **Sanity check số liệu kết quả:**
-   * Tất cả 5 bảng CSV đều không rỗng và không chứa lỗi `inf`.
-   * Trong `05_forecast_and_verify.csv`: `MAE > 0`, `RMSE >= MAE`, $R^2 \le 1$, và toàn bộ $p\text{-value} \in [0, 1]$.
-   * In tóm tắt trạng thái `PASS` / `FAIL` rõ ràng ra màn hình console.
+* `tests/test_phu_script01.py` (**Phú**): Kiểm tra giới hạn ≤ 220 dòng của Script 01, `.gitignore`, tồn tại đủ 5 đầu ra (1 parquet + 3 CSV + 1 PNG 300 DPI), kiểm toán đủ 420.551 dòng (`18` lỗi `wv`, `20` lỗi `max. wv`, `327` mốc trùng, `5` khe > 10 phút), tập sạch `jena_hourly_clean.parquet` không `NaN`/`inf`/gió âm, bước thời gian đều `1h`, khớp công thức vector gió $\sqrt{W_x^2 + W_y^2} = wv$, và thứ tự phân vị trong `03_summary_stats.csv`.
+* `tests/test_tan_script02_p1.py` (**Tân**): Kiểm tra phần 1 Script 02 gồm bảng đối chứng K-Means `04_before_after_mining.csv` (Silhouette hợp lệ, đủ 4 cụm trước/sau), biểu đồ `02_kmeans_before_after.png` & `03_weather_anomalies.png` (300 DPI), không rò rỉ dữ liệu tại mốc `2013-01-01`, và chỉ số dự báo +24h hợp lệ (`MAE > 0`, `RMSE >= MAE`, $R^2 \le 1$).
+* `tests/test_thai_script02_p2.py` (**Thái**): Kiểm tra phần 2 Script 02 gồm kết quả kiểm định Kruskal-Wallis / Mann-Whitney U + Bonferroni ($p\text{-value} \in [0, 1]$), tỷ lệ độ ổn định 4 cụm 2009–2012 vs 2013–2016 (tổng ≈ 100%), hoàn chỉnh bảng `05_forecast_and_verify.csv`, biểu đồ `04_temporal_forecast.png` (300 DPI) và tổng số dòng Script 02 ≤ 220.
+
+Ở **Giai đoạn 4 (Nghiệm thu End-to-End)**, sau khi merge toàn bộ vào `main`, nhóm chạy sạch từ đầu `01_audit_clean_eda.py` $\rightarrow$ `02_mining_and_verify.py` rồi chạy toàn bộ 3 tệp kiểm thử cá nhân (`pytest tests/ -v`) để xác nhận toàn dự án `PASS` 100%.
 
 ---
 
@@ -176,8 +174,8 @@ Chạy độc lập bằng lệnh `python tests/smoke_test.py` sau khi hoàn t�
 
 ## 6. CÁC QUY TẮC CỨNG CHỐNG OVER-ENGINEERING (AGENT GUARDRAILS)
 
-1. **GIỚI HẠN ĐỘ DÀI CODE:** Mỗi file trong `src/` **KHÔNG vượt quá 220 dòng code** (tổng 2 file trong `src/` **dưới 450 dòng**). Tệp `tests/smoke_test.py` tách riêng và giữ gọn **dưới 80 dòng**. Viết code thẳng mạch bằng `pandas`, `numpy`, `scipy`, `scikit-learn`, `matplotlib`; **CẤM** tạo class, custom logging framework, argparse cầu kỳ hay tách nhiều file helper.
+1. **GIỚI HẠN ĐỘ DÀI CODE:** Mỗi file trong `src/` **KHÔNG vượt quá 220 dòng code** (tổng 2 file trong `src/` **dưới 450 dòng**). Thư mục `tests/` chứa đúng **3 tệp kiểm thử độc lập theo thành viên** (`test_phu_script01.py`, `test_tan_script02_p1.py`, `test_thai_script02_p2.py`) để mỗi thành viên tự kiểm chứng phần nhiệm vụ của mình. Viết code trong `src/` thẳng mạch bằng `pandas`, `numpy`, `scipy`, `scikit-learn`, `matplotlib`; **CẤM** tạo class, custom logging framework, argparse cầu kỳ hay tách nhiều file helper.
 2. **CẤM xáo trộn thời gian & rò rỉ dữ liệu:** Tuyệt đối không dùng `train_test_split(..., shuffle=True)` trên chuỗi thời gian; bắt buộc chia cứng tại mốc `2013-01-01` và chỉ `fit` scaler trên tập 2009–2012.
 3. **CẤM dùng Deep Learning:** Không cài đặt TensorFlow, PyTorch, LSTM, GRU hay Transformer. Giữ đúng 3 mô hình dự báo gọn nhẹ (`Persistence Baseline`, `Ridge Regression`, `HistGradientBoostingRegressor`) để chạy nhanh trên CPU trong vài giây và dễ giải trình khi vấn đáp.
-4. **CHẠY THẬT & XÁC MINH THẬT:** Sau khi viết code, bắt buộc chạy thực tế cả 2 script trong `src/` rồi chạy `python tests/smoke_test.py` để xác nhận toàn bộ đầu ra đạt `PASS` và không có lỗi font tiếng Việt/chồng chữ trên biểu đồ.
+4. **CHẠY THẬT & XÁC MINH THẬT:** Sau khi viết code, mỗi thành viên bắt buộc viết và chạy tệp test cá nhân của mình (`python tests/test_<ten>_*.py` hoặc `pytest`) đạt `PASS` 100% trước khi merge PR; ở Giai đoạn 4 chạy nối tiếp cả 2 script trong `src/` rồi chạy toàn bộ 3 tệp trong `tests/` (`pytest tests/ -v`) để xác nhận toàn dự án đạt `PASS` và không có lỗi font tiếng Việt/chồng chữ trên biểu đồ.
 5. **TÀI LIỆU ĐỒNG BỘ:** Cập nhật `requirements.txt`, `README.md` bằng số liệu thật trích xuất từ `outputs/tables/`.

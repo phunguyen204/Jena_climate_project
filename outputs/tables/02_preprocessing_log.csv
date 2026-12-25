@@ -1,0 +1,8 @@
+step,issue,decision,affected_count,shape_after
+2.0,Dữ liệu gốc 10 phút (2009-2016),Đọc CSV & parse Date Time (%d.%m.%Y %H:%M:%S),0,420551 x 15
+2.1,Thứ tự thời gian chưa tăng dần nghiêm ngặt,Sắp xếp tăng dần theo Date Time,2,420551 x 15
+2.2,"Lỗi cảm biến gió âm (-9999.0): 18 wv, 20 max. wv",Đổi toàn bộ giá trị < 0 ở wv (m/s) và max. wv (m/s) thành NaN,38,420551 x 15
+2.3,Trùng lặp 327 mốc Date Time,Gom nhóm theo Date Time và lấy trung bình (groupby.mean),327,420224 x 14
+2.4,Nhiễu 10 phút & 5 khe đứt quãng > 10 phút (91 giờ khuyết),Resample 10p -> 1h bằng trung bình & nội suy tuyến tính interpolate(method='time'),1237,70129 x 14
+2.5,Biến góc hướng gió wd (deg) tuần hoàn 0-360 độ,"Tạo vector trực giao Wx = wv*cos(wd), Wy = wv*sin(wd)",2,70129 x 16
+2.6,Đa cộng tuyến |r| > 0.98: T (degC) vs Tpot (K) (r=0.9968); Tpot (K) vs rho (g/m**3) (r=-0.9813); VPact (mbar) vs sh (g/kg) (r=0.9999); VPact (mbar) vs H2OC (mmol/mol) (r=0.9999); sh (g/kg) vs H2OC (mmol/mol) (r=1.0000),"Định nghĩa 7 biến đại diện khai phá: p (mbar), T (degC), rh (%), VPdef (mbar), wv (m/s), Wx, Wy",5,70129 x 16 (7 chọn khai phá)

@@ -1,7 +1,8 @@
 # 🌦️ Jena Climate Data Mining Pipeline (2009–2016)
 
 > **Đồ án Giữa kì — Môn Khai thác Dữ liệu (Data Mining)**\
-> **Đề tài:** Quy trình khai thác dữ liệu chuỗi thời gian thời tiết Jena Climate (2009–2016): Làm sạch dữ liệu cảm biến, phân tích chu kỳ, phân nhóm trạng thái thời tiết, dự báo và kiểm chứng theo thời gian.
+> **Đề tài:** Quy trình khai thác dữ liệu chuỗi thời gian thời tiết Jena Climate (2009–2016): Làm sạch dữ liệu cảm biến, phân tích chu kỳ, phân nhóm trạng thái thời tiết, dự báo và kiểm chứng theo thời gian.\
+> **Nhóm thực hiện:** Phú, Tân, Thái | **GVHD:** Thầy Huy Tăng Lê Ngọc Gia
 
 ---
 
@@ -22,7 +23,7 @@ Dự án triển khai trọn vẹn **đường ống Khai thác dữ liệu 4 b�
 ## 2. Bộ dữ liệu sử dụng
 
 * **Nguồn:** [Jena Climate Dataset (Kaggle)](https://www.kaggle.com/datasets/mnassrib/jena-climate) — trạm khí tượng Viện Max Planck (Jena, Đức).
-* **Quy mô:** 1 tệp CSV duy nhất (`jena_climate_2009_2016.csv`, \~43,16 MB), gồm **420.551 dòng $\times$ 15 cột**.
+* **Quy mô:** 1 tệp CSV duy nhất (`jena_climate_2009_2016.csv`, ~43,16 MB), gồm **420.551 dòng $\times$ 15 cột**.
 * **Cấu trúc:** Dữ liệu chuỗi thời gian đa biến có thứ tự (*Ordered / Multivariate Time-Series*), gồm 1 cột mốc thời gian (`Date Time`) và 14 biến số liên tục (*Continuous Numeric*).
 
 ---
@@ -31,29 +32,31 @@ Dự án triển khai trọn vẹn **đường ống Khai thác dữ liệu 4 b�
 
 ```text
 Jena_climate_project/
-├── PROJECT_SPEC.md                        # Đặc tả kỹ thuật chi tiết cho toàn bộ pipeline
-├── README.md                              # Tài liệu giới thiệu & hướng dẫn chạy dự án
-├── requirements.txt                       # Danh sách thư viện Python cần thiết
-├── .gitignore                             # Chặn đẩy file dữ liệu gốc >43MB và file tạm lên GitHub
+├── PROJECT_SPEC.md                            # Đặc tả kỹ thuật chi tiết cho toàn bộ pipeline
+├── README.md                                  # Tài liệu giới thiệu, hướng dẫn chạy & kiểm thử
+├── requirements.txt                           # Danh sách thư viện Python cho .venv (gồm pytest)
+├── .gitignore                                 # Chặn đẩy .venv/, data/raw/*, data/processed/* lên GitHub
 ├── docs/
-│   ├── Ke_Hoach_Do_An_Jena_Climate.docx   # Đề cương kế hoạch đã được giảng viên duyệt
-│   └── Phan_Cong_Cong_Viec_Jena_Climate.xlsx  # Bảng phân công lập trình & lịch trình 5 ngày
+│   ├── Ke_Hoach_Do_An_Jena_Climate.docx       # Đề cương kế hoạch đã được giảng viên duyệt
+│   └── Phan_Cong_Cong_Viec_Jena_Climate.xlsx  # Bảng phân công 11 đầu việc & lịch trình 5 ngày
 ├── data/
-│   ├── raw/                               # Đặt tệp gốc jena_climate_2009_2016.csv tại đây
-│   └── processed/                         # Lưu dữ liệu sạch jena_hourly_clean.parquet
-├── src/                                   # Đúng 2 tệp mã nguồn thẳng mạch (tổng < 450 dòng)
-│   ├── 01_audit_clean_eda.py              # Giai đoạn 1 & 2: Kiểm toán, Làm sạch, Lấy mẫu & EDA
-│   └── 02_mining_and_verify.py            # Giai đoạn 3 & 4: K-Means, Bất thường, Dự báo & Kiểm định
-├── tests/                                 # Thư mục kiểm thử nhanh (Smoke Test)
-│   └── smoke_test.py                      # Kiểm tra tệp đầu ra, không còn NaN/lỗi âm & sanity check số liệu
+│   ├── raw/                                   # Đặt tệp gốc jena_climate_2009_2016.csv tại đây
+│   └── processed/                             # Lưu dữ liệu sạch jena_hourly_clean.parquet (sinh bởi Script 01)
+├── src/                                       # Đúng 2 tệp mã nguồn thẳng mạch (mỗi tệp <= 220 dòng)
+│   ├── 01_audit_clean_eda.py                  # Giai đoạn 1 & 2: Kiểm toán, Làm sạch, Lấy mẫu & EDA
+│   └── 02_mining_and_verify.py                # Giai đoạn 3 & 4: K-Means, Bất thường, Dự báo & Kiểm định
+├── tests/                                     # Bộ 3 tệp kiểm thử độc lập theo thành viên
+│   ├── test_phu_script01.py                   # Kiểm thử độc lập phần việc Phú (Script 01: CV-01 -> CV-04)
+│   ├── test_tan_script02_p1.py                # Kiểm thử độc lập phần việc Tân (Script 02 Phần 1: CV-05 -> CV-08)
+│   └── test_thai_script02_p2.py               # Kiểm thử độc lập phần việc Thái (Script 02 Phần 2: CV-09 -> CV-10)
 └── outputs/
-    ├── tables/                            # 5 bảng chứng cứ định lượng (CSV)
+    ├── tables/                                # 5 bảng chứng cứ định lượng (CSV)
     │   ├── 01_data_audit.csv
     │   ├── 02_preprocessing_log.csv
     │   ├── 03_summary_stats.csv
     │   ├── 04_before_after_mining.csv
     │   └── 05_forecast_and_verify.csv
-    └── figures/                           # 4 biểu đồ trực quan hóa (PNG 300 DPI)
+    └── figures/                               # 4 biểu đồ trực quan hóa (PNG 300 DPI)
         ├── 01_seasonality_and_corr.png
         ├── 02_kmeans_before_after.png
         ├── 03_weather_anomalies.png
@@ -62,9 +65,14 @@ Jena_climate_project/
 
 ---
 
-## 4. Hướng dẫn cài đặt và chạy dự án
+## 4. Hướng dẫn cài đặt, chạy dự án & kiểm thử
 
-### Bước 1: Clone repository và tạo môi trường ảo `.venv`
+### Yêu cầu trước khi chạy
+
+* **Python 3.10+** (khuyến nghị bản CPython chuẩn từ [python.org](https://www.python.org/downloads/); trên Windows tránh dùng Python của MSYS2/MinGW vì không có sẵn wheel cho `pyarrow`).
+* **Git** và tối thiểu ~200 MB dung lượng ổ cứng trống cho `.venv` và dữ liệu.
+
+### Bước 1: Clone repository và cài đặt môi trường ảo `.venv`
 
 ```bash
 git clone https://github.com/phunguyen204/Jena_climate_project.git
@@ -76,77 +84,172 @@ python -m venv .venv
 
 **Kích hoạt môi trường ảo `.venv`:**
 
-* **Trên Windows (PowerShell):**
-
+* **Windows (PowerShell):**
   ```powershell
-  .venv\Scripts\Activate.ps1
+  .\.venv\Scripts\Activate.ps1
   ```
-* **Trên Windows (Command Prompt):**
-
+  *(Nếu PowerShell báo lỗi chặn chạy script, chạy 1 lần lệnh `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, hoặc bỏ qua bước kích hoạt và gọi trực tiếp `.\.venv\Scripts\python.exe` ở các bước dưới.)*
+* **Windows (Command Prompt):**
   ```cmd
   .venv\Scripts\activate.bat
   ```
-* **Trên macOS / Linux:**
-
+* **macOS / Linux:**
   ```bash
   source .venv/bin/activate
   ```
 
-**Cài đặt thư viện trong môi trường `.venv`:**
+**Cài đặt toàn bộ thư viện (bao gồm `pytest`):**
 
 ```bash
-pip install --upgrade pip
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-*(Lưu ý: Đảm bảo dòng `.venv/` đã có trong tệp `.gitignore` để không đẩy thư mục môi trường ảo lên GitHub.)*
+### Bước 2: Tải và đặt dữ liệu gốc đúng vị trí
 
-### Bước 2: Tải dữ liệu gốc
+1. Tải tệp `jena_climate_2009_2016.csv` (~43,16 MB) từ [Kaggle — Jena Climate](https://www.kaggle.com/datasets/mnassrib/jena-climate).
+2. Giải nén (nếu ở dạng `.zip`) và đặt đúng vào đường dẫn:
+   ```text
+   data/raw/jena_climate_2009_2016.csv
+   ```
+   *(Tệp dữ liệu gốc và tệp `.parquet` đã được chặn sẵn trong `.gitignore`, tuyệt đối không push lên GitHub.)*
 
-1. Tải tệp `jena_climate_2009_2016.csv` từ [Kaggle](https://www.kaggle.com/datasets/mnassrib/jena-climate).
-2. Đặt tệp vào đường dẫn: `data/raw/jena_climate_2009_2016.csv`.
+### Bước 3: Chạy đường ống Khai thác dữ liệu (`src/`)
 
-### Bước 3: Chạy đường ống Khai thác dữ liệu
+> **Lưu ý thứ tự chạy:** Bắt buộc chạy **Script 1 trước Script 2**, vì `src/02_mining_and_verify.py` đọc trực tiếp tệp sạch `data/processed/jena_hourly_clean.parquet` do `src/01_audit_clean_eda.py` sinh ra.
+
+#### Chạy từng Script (đã kích hoạt `.venv`)
 
 ```bash
-# Chạy Script 1: Kiểm toán, Làm sạch, So sánh tần suất lấy mẫu & EDA
+# 1. Script 1 (Phú — Đã hoàn thành): Kiểm toán 420.551 dòng, làm sạch, resample 1h & vẽ biểu đồ EDA
+#    Đầu ra: data/processed/jena_hourly_clean.parquet,
+#            outputs/tables/01..03_*.csv, outputs/figures/01_seasonality_and_corr.png
 python src/01_audit_clean_eda.py
 
-# Chạy Script 2: Phân cụm đối chứng, Bất thường theo mùa, Dự báo (2009-2012 -> 2013-2016) & Kiểm định
+# 2. Script 2 (Tân & Thái): K-Means đối chứng, bất thường theo mùa, dự báo +24h & kiểm định thống kê
+#    Đầu ra: outputs/tables/04..05_*.csv, outputs/figures/02..04_*.png
 python src/02_mining_and_verify.py
 ```
 
-### Bước 4: Chạy Smoke Test kiểm tra kết quả & số liệu
+#### Chạy nhanh toàn bộ Pipeline trong 1 lệnh (không cần kích hoạt `.venv`)
 
-Sau khi chạy xong 2 script chính, chạy tệp kiểm thử trong thư mục `tests/` để xác minh nhanh toàn bộ dự án hoạt động ổn định và số liệu đầu ra hợp lệ:
+* **Windows (PowerShell):**
+  ```powershell
+  .\.venv\Scripts\python.exe src\01_audit_clean_eda.py; if ($LASTEXITCODE -eq 0) { .\.venv\Scripts\python.exe src\02_mining_and_verify.py }
+  ```
+* **macOS / Linux (Bash):**
+  ```bash
+  .venv/bin/python src/01_audit_clean_eda.py && .venv/bin/python src/02_mining_and_verify.py
+  ```
 
-```bash
-python tests/smoke_test.py
+Khi **Script 1** chạy thành công (~5–10 giây), console sẽ in:
+```text
+[OK] Hoàn tất Script 01: 70129 dòng sạch -> jena_hourly_clean.parquet
 ```
 
-**Các hạng mục chính `tests/smoke_test.py` sẽ kiểm tra:**
+### Bước 4: Chạy kiểm thử theo từng thành viên (`tests/`)
 
-* Tồn tại đầy đủ **1 tệp dữ liệu sạch** (`data/processed/jena_hourly_clean.parquet`), **5 bảng CSV** trong `outputs/tables/` và **4 biểu đồ PNG** trong `outputs/figures/` (dung lượng > 0 KB).
-* Dữ liệu sạch `jena_hourly_clean.parquet` **không còn `NaN`**, **không còn tốc độ gió âm** (`wv >= 0`, `max. wv >= 0`), trục thời gian tăng dần nghiêm ngặt và không trùng lặp.
-* Kiểm tra nhanh tính hợp lý (*sanity check*) của số liệu: các bảng kết quả không rỗng, chỉ số `MAE`/`RMSE` dương, $p\text{-value} \in [0, 1]$, và không có giá trị `inf`/`NaN` bất thường.
+> **Điều kiện trước khi chạy test:** Cần chạy script tương ứng ở Bước 3 trước để sinh đầy đủ dữ liệu sạch, bảng CSV và biểu đồ PNG rồi mới chạy kiểm thử.
+
+Nhóm **không dùng file test chung chung**; mỗi thành viên sau khi hoàn thiện code **bắt buộc tự viết và chạy tệp kiểm thử riêng** cho phần nhiệm vụ của mình đạt **PASS 100%** trước khi tạo Pull Request vào `main`. Mỗi tệp test hỗ trợ chạy theo **2 cách**:
+
+#### Cách 1: Chạy trực tiếp bằng Python (in `[PASS]`/`[FAIL]` chi tiết, exit code `0`/`1`)
+
+```bash
+# Kiểm thử phần việc Phú (Script 01: CV-01 -> CV-04) — Đã sẵn sàng chạy
+python tests/test_phu_script01.py
+
+# Kiểm thử phần việc Tân (Script 02 Phần 1: CV-05 -> CV-08)
+python tests/test_tan_script02_p1.py
+
+# Kiểm thử phần việc Thái (Script 02 Phần 2: CV-09 -> CV-10)
+python tests/test_thai_script02_p2.py
+```
+
+#### Cách 2: Chạy bằng `pytest` (chạy riêng từng tệp hoặc chạy toàn bộ ở GĐ 4)
+
+```bash
+# Chạy kiểm thử riêng 1 thành viên (ví dụ phần việc của Phú)
+pytest tests/test_phu_script01.py -v
+
+# Chạy toàn bộ 3 tệp kiểm thử khi nghiệm thu End-to-End (Giai đoạn 4)
+pytest tests/ -v
+```
+
+*(Nếu chưa kích hoạt `.venv` trên PowerShell, thay `python` bằng `.\.venv\Scripts\python.exe` và thay `pytest` bằng `.\.venv\Scripts\python.exe -m pytest`.)*
+
+#### Phạm vi kiểm chứng của từng tệp test
+
+| Tệp kiểm thử | Phụ trách | Trạng thái | Các tiêu chí kiểm tra chính |
+| :--- | :--- | :--- | :--- |
+| `tests/test_phu_script01.py` | **Phú** | ✅ Hoàn thành (PASS 5/5) | Giới hạn ≤ 220 dòng, cấm `class`/Deep Learning, `.gitignore`, đủ 5 tệp đầu ra > 0 byte, kiểm toán đúng 420.551 dòng (`18` `wv`, `20` `max. wv`, `327` trùng, `5` khe > 10p), `jena_hourly_clean.parquet` đều `1h`, `0 NaN`/`inf`, $\sqrt{W_x^2 + W_y^2} = wv$, thứ tự phân vị `03_summary_stats.csv` và PNG 300 DPI. |
+| `tests/test_tan_script02_p1.py` | **Tân** | ⏳ Đang triển khai | Bảng đối chứng K-Means `04_before_after_mining.csv` (Silhouette hợp lệ, đủ 4 cụm trước/sau), biểu đồ `02_kmeans_before_after.png` & `03_weather_anomalies.png` (300 DPI), kiểm tra không rò rỉ dữ liệu mốc `2013-01-01`, và chỉ số dự báo +24h hợp lệ (`MAE > 0`, `RMSE >= MAE`, $R^2 \le 1$). |
+| `tests/test_thai_script02_p2.py` | **Thái** | ⏳ Đang triển khai | Tổng số dòng Script 02 ≤ 220, kiểm định Kruskal-Wallis / Mann-Whitney U + Bonferroni ($p\text{-value} \in [0, 1]$), tỷ lệ độ ổn định 4 cụm 2009–2012 vs 2013–2016 (tổng ≈ 100%), hoàn chỉnh `05_forecast_and_verify.csv` và biểu đồ `04_temporal_forecast.png` (300 DPI). |
+
+**Ví dụ kết quả đạt chuẩn khi chạy `.\.venv\Scripts\python.exe tests\test_phu_script01.py`:**
+
+```text
+[PASS] test_cv01_guardrails_and_gitignore
+[PASS] test_outputs_exist_and_nonempty
+[PASS] test_cv02_data_audit_csv
+[PASS] test_cv03_preprocessing_log_and_parquet
+[PASS] test_cv04_summary_stats_and_eda_figure
+------------------------------------------------------------
+KẾT QUẢ: PASS 5/5 hạng mục (Phần việc của Phú ĐẠT 100%).
+```
 
 ---
 
-## 5. Phân công lập trình & Quy trình phối hợp (3 thành viên / 2 Script)
+## 5. Kết quả thực nghiệm đã đạt được (Cập nhật từ `outputs/tables/`)
+
+### Giai đoạn 1: Kiểm toán, Làm sạch & So sánh tần suất lấy mẫu (`01_audit_clean_eda.py` — 210 dòng)
+
+* **Kiểm toán dữ liệu gốc (`01_data_audit.csv`):** 420.551 bản ghi (`2009-01-01 00:10:00` → `2017-01-01 00:00:00`), phát hiện **18** giá trị `wv (m/s) = -9999.0`, **20** giá trị `max. wv (m/s) = -9999.0` (làm méo `mean` của `wv` từ `2,1303` xuống `1,7022 m/s`), **327** mốc thời gian trùng, **2** dòng nghịch thứ tự và **5** khe đứt quãng > 10 phút.
+* **Tập sạch theo giờ (`jena_hourly_clean.parquet`):** **70.129 dòng $\times$ 16 cột** (`0 NaN`, không `inf`, gió $\ge 0$, `DatetimeIndex` đều `1h`; chia mốc `2013-01-01` gồm **35.064 giờ Train 2009–2012** và **35.065 giờ Test 2013–2016**). Phát hiện **5 cặp đa cộng tuyến $|r| > 0.98$** (`T–Tpot`, `Tpot–rho`, `VPact–sh`, `VPact–H2OC`, `sh–H2OC`) và chọn 7 biến đại diện: `p (mbar)`, `T (degC)`, `rh (%)`, `VPdef (mbar)`, `wv (m/s)`, `Wx`, `Wy`.
+* **So sánh 3 mức phân giải (`03_summary_stats.csv`):** Mức **`1h`** giữ gần như nguyên vẹn phân bố so với `10min` (`T` trung bình `9,44°C`, độ lệch chuẩn `8,41°C`, P99 `28,38°C`), trong khi mức `1D` làm mất biên độ ngày–đêm (`std` nhiệt độ giảm còn `7,84°C`, độ ẩm giảm từ `16,48%` xuống `11,37%`).
+
+*(Kết quả Giai đoạn 2 & 3 sẽ được cập nhật tiếp sau khi Tân và Thái hoàn tất `02_mining_and_verify.py`.)*
+
+---
+
+## 6. Phân công lập trình & Quy trình phối hợp Git (3 thành viên / 2 Script)
 
 Để tránh xung đột mã nguồn trên GitHub khi 3 thành viên cùng làm việc trên 2 tệp Python, nhóm phân chia phạm vi code và thứ tự merge như sau:
 
-| Thành viên | Tệp phụ trách chính | Phạm vi lập trình & Kiểm thử | Quy trình Git |
+| Thành viên | Tệp phụ trách chính | Phạm vi lập trình & Kiểm thử | Nhánh Git & Thứ tự Merge |
 | :--- | :--- | :--- | :--- |
-| **Phú** | `src/01_audit_clean_eda.py` | Setup repo, `.venv`, `.gitignore`; viết trọn vẹn Script 1 (kiểm toán 420.551 dòng, làm sạch `-9999.0`, gom 10p $\rightarrow$ 1h + nội suy, đổi hướng gió $\sin/\cos$, so sánh 3 mức lấy mẫu & vẽ biểu đồ EDA). | Code trên nhánh riêng, hoàn thiện và merge vào `main` trước (Ngày 1–2). |
-| **Tân** | `src/02_mining_and_verify.py` *(Phần 1)* | Viết nửa đầu Script 2: Phân cụm K-Means đối chứng (trước–sau làm sạch), phát hiện thời tiết cực đoan theo mùa, tạo đặc trưng trễ và chạy dự báo nhiệt độ 24h tới (**Baseline Persistence**, **Ridge Regression**, **HistGradientBoostingRegressor**; train 2009–2012, test 2013–2016). | Pull `main` sau Phú, viết xong Phần 1 và merge vào `main` (Ngày 3–4). |
-| **Thái** | `src/02_mining_and_verify.py` *(Phần 2)* & `tests/smoke_test.py` | Viết nửa sau Script 2: Kiểm định Kruskal-Wallis / Mann-Whitney U + Bonferroni, kiểm chứng độ ổn định cụm 2 giai đoạn; chủ trì **Giai đoạn 4 (Ngày 5)**: viết và chạy `tests/smoke_test.py` kiểm tra toàn bộ đầu ra, chống rò rỉ dữ liệu mốc 2013 và tính hợp lý số liệu. | Pull Phần 1 của Tân về, nối tiếp Phần 2 và chạy smoke test toàn hệ thống (Ngày 4–5). |
+| **Phú** | `src/01_audit_clean_eda.py` & `tests/test_phu_script01.py` | Setup repo, `.venv`, `.gitignore`; viết trọn vẹn Script 1 (kiểm toán 420.551 dòng, làm sạch `-9999.0`, gom 10p $\rightarrow$ 1h + nội suy, đổi hướng gió $\sin/\cos$, so sánh 3 mức lấy mẫu & vẽ biểu đồ EDA); viết & chạy `tests/test_phu_script01.py` (PASS 5/5). | `feat/phu-script01-clean-eda` — hoàn thiện & merge vào `main` trước (Ngày 1–2). |
+| **Tân** | `src/02_mining_and_verify.py` *(Phần 1)* & `tests/test_tan_script02_p1.py` | Viết nửa đầu Script 2: Phân cụm K-Means đối chứng (trước–sau làm sạch), phát hiện thời tiết cực đoan theo mùa, tạo đặc trưng trễ và chạy dự báo nhiệt độ 24h tới (**Baseline Persistence**, **Ridge Regression**, **HistGradientBoostingRegressor**; train 2009–2012, test 2013–2016); viết & chạy `tests/test_tan_script02_p1.py`. | `feat/tan-script02-mining` — pull `main` sau Phú, PASS test cá nhân rồi merge `main` (Ngày 3–4). |
+| **Thái** | `src/02_mining_and_verify.py` *(Phần 2)* & `tests/test_thai_script02_p2.py` | Viết nửa sau Script 2: Kiểm định Kruskal-Wallis / Mann-Whitney U + Bonferroni, kiểm chứng độ ổn định cụm 2 giai đoạn; viết & chạy `tests/test_thai_script02_p2.py`; chủ trì **Giai đoạn 4 (Ngày 5)** chạy tích hợp End-to-End và toàn bộ 3 tệp kiểm thử (`pytest tests/ -v`) trên `main`. | `feat/thai-script02-verify` — pull Phần 1 của Tân, PASS test cá nhân rồi nghiệm thu tổng trên `main` (Ngày 4–5). |
 
-*(Chi tiết 12 đầu việc và lịch trình Gantt 5 ngày xem tại `docs/Phan_Cong_Cong_Viec_Jena_Climate.xlsx`.)*
+**Quy trình Git chuẩn cho mỗi thành viên:**
+
+```bash
+git checkout main && git pull origin main
+git checkout -b feat/<ten-nhanh-cua-ban>
+# ... viết code trong src/ và tệp test cá nhân trong tests/ ...
+python src/01_audit_clean_eda.py
+pytest tests/test_<ten>_*.py -v
+git add src/ tests/ outputs/
+git commit -m "feat: mô tả ngắn gọn hạng mục hoàn thành"
+git push -u origin feat/<ten-nhanh-cua-ban>
+# Tạo Pull Request trên GitHub để review chéo trước khi merge vào main
+```
+
+*(Chi tiết 11 đầu việc và lịch trình Gantt 5 ngày xem tại `docs/Phan_Cong_Cong_Viec_Jena_Climate.xlsx`.)*
 
 ---
 
-## 6. Công nghệ sử dụng
+## 7. Khắc phục lỗi thường gặp (Troubleshooting)
+
+* **Lỗi `FileNotFoundError` ở `data/raw/jena_climate_2009_2016.csv`:** Kiểm tra lại đã tải file CSV từ Kaggle và đặt đúng tên/đường dẫn `data/raw/jena_climate_2009_2016.csv` chưa.
+* **PowerShell báo `running scripts is disabled` khi chạy `Activate.ps1`:** Chạy `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` hoặc chạy trực tiếp bằng `.\.venv\Scripts\python.exe src\01_audit_clean_eda.py` và `.\.venv\Scripts\python.exe tests\test_phu_script01.py`.
+* **Test báo `FAIL` do thiếu tệp parquet/CSV/PNG:** Cần chạy `python src/01_audit_clean_eda.py` (và `python src/02_mining_and_verify.py` cho Phần 2) trước khi chạy bộ kiểm thử trong `tests/`.
+* **Lỗi `No matching distribution found for pandas/pyarrow` khi `pip install`:** Kiểm tra lệnh `where python` (Windows); đảm bảo tạo `.venv` bằng CPython chuẩn (`Python310`–`Python314`), không dùng bản MSYS2/MinGW.
+
+---
+
+## 8. Công nghệ sử dụng
 
 * **Ngôn ngữ:** Python 3.10+ (chạy trong môi trường ảo `.venv`)
-* **Thư viện chính:** `pandas`, `numpy`, `scipy`, `scikit-learn`, `matplotlib`, `pyarrow`
+* **Thư viện chính:** `pandas`, `numpy`, `scipy`, `scikit-learn`, `matplotlib`, `pyarrow`, `pytest`
