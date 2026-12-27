@@ -1,12 +1,14 @@
 """
-Bước 3 & 4 (Phần 1 - Tân): Phân cụm K-Means đối chứng, phát hiện bất thường theo mùa
-và dự báo nhiệt độ 24 giờ tới (Train 2009-2012 -> Test 2013-2016).
+Bước 3 & 4: Phân cụm K-Means đối chứng, phát hiện bất thường theo mùa,
+dự báo nhiệt độ 24 giờ tới (2009-2012 -> 2013-2016) & kiểm định thống kê (CV-05 -> CV-09).
 """
 
+from itertools import combinations
 from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy.stats import kruskal, mannwhitneyu
 from sklearn.cluster import KMeans
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import Ridge
@@ -21,6 +23,9 @@ FIGURES_DIR = ROOT_DIR / "outputs" / "figures"
 
 SELECTED_FEATURES = ["p (mbar)", "T (degC)", "rh (%)", "VPdef (mbar)", "wv (m/s)", "Wx", "Wy"]
 ANOMALY_VARS = ["T (degC)", "p (mbar)", "wv (m/s)"]
+STAT_VARS = ["T (degC)", "p (mbar)", "rh (%)", "wv (m/s)"]
+VERIFY_COLS = ["section", "item", "mae", "rmse", "r2", "stat", "p_value",
+               "alpha_bonf", "pass_bonferroni", "pct_2009_2012", "pct_2013_2016", "abs_diff_pct"]
 SPLIT_DATE = pd.Timestamp("2013-01-01 00:00:00")
 SEASON_MAP = {12: "Đông", 1: "Đông", 2: "Đông", 3: "Xuân", 4: "Xuân", 5: "Xuân",
               6: "Hạ", 7: "Hạ", 8: "Hạ", 9: "Thu", 10: "Thu", 11: "Thu"}
@@ -30,9 +35,7 @@ plt.rcParams["axes.unicode_minus"] = False
 
 def run_kmeans_contrast(df_raw: pd.DataFrame, df_clean: pd.DataFrame,
                         csv_path: Path | None = None, fig_path: Path | None = None) -> tuple[pd.DataFrame, np.ndarray]:
-    """Đối chứng phân cụm K-Means (K=4) giữa dữ liệu thô và dữ liệu sạch chuẩn hóa Z-score.
-    - Input: df_raw shape (N_raw, 15), df_clean shape (N_clean, 16), csv_path và fig_path (Path | None).
-    - Output: Tuple (compare_df shape (8, 10), clean_labels shape (N_clean,)) bàn giao cho Phần 2."""
+    """Đối chứng phân cụm K-Means (K=4) giữa dữ liệu thô và dữ liệu sạch chuẩn hóa Z-score."""
     raw_num = df_raw.drop(columns=["Date Time"], errors="ignore")
     raw_err = ((raw_num["wv (m/s)"] < 0) | (raw_num["max. wv (m/s)"] < 0)).to_numpy()
     cases = [
@@ -78,9 +81,7 @@ def run_kmeans_contrast(df_raw: pd.DataFrame, df_clean: pd.DataFrame,
 
 
 def detect_seasonal_anomalies(df_clean: pd.DataFrame, fig_path: Path | None = None) -> pd.DataFrame:
-    """Phát hiện thời tiết cực đoan theo 4 mùa bằng Seasonal Z-score (|Z| > 3.0).
-    - Input: df_clean có DatetimeIndex shape (N, 16) và fig_path lưu ảnh PNG 300 DPI (Path | None).
-    - Output: flags (DataFrame chứa cột 'season' và cờ bất thường boolean cho T, p, wv, shape (N, 4))."""
+    """Phát hiện thời tiết cực đoan theo 4 mùa bằng Seasonal Z-score (|Z| > 3.0)."""
     flags = pd.DataFrame({"season": df_clean.index.month.map(SEASON_MAP)}, index=df_clean.index)
     for col in ANOMALY_VARS:
         grp = df_clean.groupby(flags["season"])[col]
@@ -110,9 +111,7 @@ def detect_seasonal_anomalies(df_clean: pd.DataFrame, fig_path: Path | None = No
 
 
 def build_forecast_features(df_clean: pd.DataFrame) -> pd.DataFrame:
-    """Tạo 16 đặc trưng hiện tại, trễ, sai phân, chu kỳ và biến mục tiêu T(t+24h).
-    - Input: df_clean có DatetimeIndex đều 1 giờ, shape (N, 16).
-    - Output: feat (DataFrame sạch không còn NaN gồm 16 đặc trưng và target_T24h, shape (N - 72, 17))."""
+    """Tạo 16 đặc trưng hiện tại, trễ, sai phân, chu kỳ và biến mục tiêu T(t+24h)."""
     feat = df_clean[SELECTED_FEATURES].copy()
     feat["T_lag1"], feat["T_lag24"], feat["T_lag48"] = df_clean["T (degC)"].shift(1), df_clean["T (degC)"].shift(24), df_clean["T (degC)"].shift(48)
     feat["T_diff24"] = df_clean["T (degC)"] - feat["T_lag24"]
@@ -124,9 +123,7 @@ def build_forecast_features(df_clean: pd.DataFrame) -> pd.DataFrame:
 
 
 def run_forecast_24h(df_clean: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Chia tập cứng tại mốc 2013-01-01 (chống rò rỉ nhãn) và đánh giá 3 mô hình dự báo T(t+24h).
-    - Input: df_clean (DataFrame sạch theo giờ giai đoạn 2009–2016, shape (N, 16)).
-    - Output: Tuple (metrics_df shape (3, 6), preds_df trên tập Test 2013–2016 shape (N_test, 4))."""
+    """Chia tập cứng tại mốc 2013-01-01 (chống rò rỉ nhãn) và đánh giá 3 mô hình dự báo T(t+24h)."""
     feat = build_forecast_features(df_clean)
     fcols = [c for c in feat.columns if c != "target_T24h"]
     X_train, y_train = feat.loc[(feat.index + pd.Timedelta(hours=24)) < SPLIT_DATE, fcols], feat.loc[(feat.index + pd.Timedelta(hours=24)) < SPLIT_DATE, "target_T24h"]
@@ -146,10 +143,34 @@ def run_forecast_24h(df_clean: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame
     return pd.DataFrame(rows), pd.DataFrame({"y_true": y_test, **preds}, index=X_test.index)
 
 
+def run_statistical_tests(df_clean: pd.DataFrame, clean_labels: np.ndarray) -> pd.DataFrame:
+    """Kiểm định Kruskal-Wallis (tổng thể) và Mann-Whitney U (cặp) kèm hiệu chỉnh Bonferroni."""
+    labels = np.asarray(clean_labels)
+    assert len(df_clean) == len(labels), "Số lượng nhãn cụm không khớp số dòng df_clean!"
+    clusters = sorted(int(c) for c in np.unique(labels))
+    pairs = list(combinations(clusters, 2))
+    vars_use = [c for c in STAT_VARS if c in df_clean.columns]
+    assert len(clusters) >= 2 and len(vars_use) > 0, "Cần tối thiểu 2 cụm và 1 biến khí tượng!"
+
+    alpha_kw = 0.05 / len(vars_use)
+    alpha_mwu = 0.05 / (len(vars_use) * len(pairs))
+    rows = []
+    for col in vars_use:
+        groups = {c: df_clean.loc[labels == c, col].to_numpy() for c in clusters}
+        h_stat, kw_p = kruskal(*(groups[c] for c in clusters))
+        rows.append({"section": "kruskal_wallis", "item": col, "stat": round(float(h_stat), 4),
+                     "p_value": float(kw_p), "alpha_bonf": round(alpha_kw, 6),
+                     "pass_bonferroni": bool(kw_p < alpha_kw)})
+        for c1, c2 in pairs:
+            u_stat, u_p = mannwhitneyu(groups[c1], groups[c2], alternative="two-sided")
+            rows.append({"section": "mann_whitney_u", "item": f"{col}|C{c1}_vs_C{c2}",
+                         "stat": round(float(u_stat), 4), "p_value": float(u_p),
+                         "alpha_bonf": round(alpha_mwu, 6), "pass_bonferroni": bool(u_p < alpha_mwu)})
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
-    """Điều phối chạy Phần 1 (CV-05 -> CV-08) và chuẩn bị biến kết quả bàn giao cho Phần 2.
-    - Input: Không nhận tham số; đọc dữ liệu từ RAW_DATA_PATH và PROCESSED_DATA_PATH.
-    - Output: Không trả về giá trị (None); xuất 04_before_after_mining.csv và hình 02, 03 (300 DPI)."""
+    """Điều phối chạy Phần 1 (CV-05 -> CV-08) và kiểm định thống kê CV-09."""
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     df_raw, df_clean = pd.read_csv(RAW_DATA_PATH), pd.read_parquet(PROCESSED_DATA_PATH)
@@ -157,7 +178,15 @@ def main() -> None:
     detect_seasonal_anomalies(df_clean, FIGURES_DIR / "03_weather_anomalies.png")
     metrics_df, preds_df = run_forecast_24h(df_clean)
     print(f"[CV-08] Dự báo Test 2013–2016 ({len(clean_labels)} nhãn sạch):\n{metrics_df.to_string(index=False)}")
-    # TODO (Phần 2 - Thái): Dùng df_clean, clean_labels, metrics_df, preds_df cho CV-09 & CV-10
+
+    stats_df = run_statistical_tests(df_clean, clean_labels)
+    fc_rows = metrics_df.rename(columns={"model": "item"}).assign(section="forecast")[["section", "item", "mae", "rmse", "r2"]]
+    verify_df = pd.concat([fc_rows, stats_df], ignore_index=True).reindex(columns=VERIFY_COLS)
+    verify_df.to_csv(TABLES_DIR / "05_forecast_and_verify.csv", index=False)
+    kw_ok = int(stats_df.loc[stats_df["section"] == "kruskal_wallis", "pass_bonferroni"].sum())
+    mwu_ok = int(stats_df.loc[stats_df["section"] == "mann_whitney_u", "pass_bonferroni"].sum())
+    print(f"[CV-09] Kiểm định Bonferroni: Kruskal-Wallis đạt {kw_ok}/4, Mann-Whitney U đạt {mwu_ok}/24 -> 05_forecast_and_verify.csv")
+    # TODO (CV-10 - Thái): Dùng df_clean, verify_df, preds_df bổ sung ổn định cụm 2 giai đoạn & 04_temporal_forecast.png
 
 
 if __name__ == "__main__":
