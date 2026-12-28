@@ -183,8 +183,8 @@ pytest tests/ -v
 | Tệp kiểm thử | Phụ trách | Trạng thái | Các tiêu chí kiểm tra chính |
 | :--- | :--- | :--- | :--- |
 | `tests/test_phu_script01.py` | **Phú** | ✅ Hoàn thành (PASS 5/5) | Giới hạn ≤ 220 dòng, cấm `class`/Deep Learning, `.gitignore`, đủ 5 tệp đầu ra > 0 byte, kiểm toán đúng 420.551 dòng (`18` `wv`, `20` `max. wv`, `327` trùng, `5` khe > 10p), `jena_hourly_clean.parquet` đều `1h`, `0 NaN`/`inf`, $\sqrt{W_x^2 + W_y^2} = wv$, thứ tự phân vị `03_summary_stats.csv` và PNG 300 DPI. |
-| `tests/test_tan_script02_p1.py` | **Tân** | ⏳ Đang triển khai | Bảng đối chứng K-Means `04_before_after_mining.csv` (Silhouette hợp lệ, đủ 4 cụm trước/sau), biểu đồ `02_kmeans_before_after.png` & `03_weather_anomalies.png` (300 DPI), kiểm tra không rò rỉ dữ liệu mốc `2013-01-01`, và chỉ số dự báo +24h hợp lệ (`MAE > 0`, `RMSE >= MAE`, $R^2 \le 1$). |
-| `tests/test_thai_script02_p2.py` | **Thái** | ⏳ Đang triển khai | Tổng số dòng Script 02 ≤ 220, kiểm định Kruskal-Wallis / Mann-Whitney U + Bonferroni ($p\text{-value} \in [0, 1]$), tỷ lệ độ ổn định 4 cụm 2009–2012 vs 2013–2016 (tổng ≈ 100%), hoàn chỉnh `05_forecast_and_verify.csv` và biểu đồ `04_temporal_forecast.png` (300 DPI). |
+| `tests/test_tan_script02_p1.py` | **Tân** | ✅ Hoàn thành (PASS 5/5) | Bảng đối chứng K-Means `04_before_after_mining.csv` (Silhouette hợp lệ, đủ 4 cụm trước/sau), biểu đồ `02_kmeans_before_after.png` & `03_weather_anomalies.png` (300 DPI), kiểm tra không rò rỉ dữ liệu mốc `2013-01-01`, và chỉ số dự báo +24h hợp lệ (`MAE > 0`, `RMSE >= MAE`, $R^2 \le 1$). |
+| `tests/test_thai_script02_p2.py` | **Thái** | ✅ Hoàn thành (PASS 5/5) | Tổng số dòng Script 02 ≤ 220 (tổng 2 script < 450), kiểm định Kruskal-Wallis / Mann-Whitney U + Bonferroni ($p\text{-value} \in [0, 1]$), tỷ lệ độ ổn định 4 cụm 2009–2012 vs 2013–2016 (tổng ≈ 100%), hoàn chỉnh `05_forecast_and_verify.csv` và biểu đồ `04_temporal_forecast.png` (300 DPI). |
 
 **Ví dụ kết quả đạt chuẩn khi chạy `.\.venv\Scripts\python.exe tests\test_phu_script01.py`:**
 
@@ -208,7 +208,25 @@ KẾT QUẢ: PASS 5/5 hạng mục (Phần việc của Phú ĐẠT 100%).
 * **Tập sạch theo giờ (`jena_hourly_clean.parquet`):** **70.129 dòng $\times$ 16 cột** (`0 NaN`, không `inf`, gió $\ge 0$, `DatetimeIndex` đều `1h`; chia mốc `2013-01-01` gồm **35.064 giờ Train 2009–2012** và **35.065 giờ Test 2013–2016**). Phát hiện **5 cặp đa cộng tuyến $|r| > 0.98$** (`T–Tpot`, `Tpot–rho`, `VPact–sh`, `VPact–H2OC`, `sh–H2OC`) và chọn 7 biến đại diện: `p (mbar)`, `T (degC)`, `rh (%)`, `VPdef (mbar)`, `wv (m/s)`, `Wx`, `Wy`.
 * **So sánh 3 mức phân giải (`03_summary_stats.csv`):** Mức **`1h`** giữ gần như nguyên vẹn phân bố so với `10min` (`T` trung bình `9,44°C`, độ lệch chuẩn `8,41°C`, P99 `28,38°C`), trong khi mức `1D` làm mất biên độ ngày–đêm (`std` nhiệt độ giảm còn `7,84°C`, độ ẩm giảm từ `16,48%` xuống `11,37%`).
 
-*(Kết quả Giai đoạn 2 & 3 sẽ được cập nhật tiếp sau khi Tân và Thái hoàn tất `02_mining_and_verify.py`.)*
+### Giai đoạn 2: Khai phá đối chứng, Phát hiện bất thường & Dự báo +24h (`02_mining_and_verify.py` — Phần 1)
+
+* **Phân cụm K-Means đối chứng (`K = 4`, `04_before_after_mining.csv`):** Trên dữ liệu thô chưa làm sạch, **18 dòng lỗi `-9999.0 m/s`** bị tách riêng thành 1 cụm rác (`0,0043%`), đẩy `Silhouette = 0,3477` **cao giả tạo**; sau khi làm sạch và chuẩn hóa Z-score trên 7 biến đại diện, K-Means tách rõ **4 chế độ thời tiết thực tế** (`Silhouette = 0,2851`, `0` dòng lỗi):
+  * **Cụm 0 (`9,82%` — 6.888 giờ):** Lạnh ẩm, gió khá mạnh (`T = 3,90°C`, `p = 990,34 mbar`, `rh = 81,54%`, `wv = 3,28 m/s`).
+  * **Cụm 1 (`13,87%` — 9.729 giờ):** Áp thấp, gió mạnh (`T = 10,11°C`, `p = 982,80 mbar`, `rh = 69,69%`, `wv = 4,43 m/s`).
+  * **Cụm 2 (`18,91%` — 13.262 giờ):** Nóng khô mùa hè (`T = 19,99°C`, `p = 990,18 mbar`, `rh = 52,58%`, `wv = 2,16 m/s`).
+  * **Cụm 3 (`57,39%` — 40.250 giờ):** Mát/lạnh ẩm, gió nhẹ (`T = 6,76°C`, `p = 990,27 mbar`, `rh = 84,35%`, `wv = 1,36 m/s`).
+* **Phát hiện thời tiết cực đoan theo mùa (`Seasonal |Z| > 3.0`, `03_weather_anomalies.png`):** Khoanh vùng **290 giờ** bất thường nhiệt độ (nhiều nhất mùa Đông với `136` giờ rét đậm), **255 giờ** bất thường áp suất (nhiều nhất mùa Thu với `109` giờ) và **1.048 giờ** gió mạnh bất thường trên 8 năm.
+* **Dự báo nhiệt độ 24 giờ tới (`T(t+24h)`, Train `2009–2012`: `34.992` mẫu, Test độc lập `2013–2016`: `35.041` mẫu):** Cả hai mô hình học máy đều vượt rõ **Persistence Baseline** (`MAE = 2,5084°C`, `RMSE = 3,2753°C`, $R^2 = 0,8325$):
+  * **Ridge Regression:** `MAE = 2,3276°C`, `RMSE = 2,9740°C`, $R^2 = 0,8619$.
+  * **HistGradientBoostingRegressor:** Đạt kết quả tốt nhất với **`MAE = 2,2952°C`, `RMSE = 2,9377°C`, $R^2 = 0,8653$** (giảm `0,3376°C` RMSE so với Baseline).
+
+### Giai đoạn 3 & 4: Kiểm định thống kê, Độ ổn định 2 giai đoạn & Nghiệm thu End-to-End (`02_mining_and_verify.py` — 215 dòng; Tổng dự án `425/450` dòng)
+
+* **Kiểm định phi tham số & Hiệu chỉnh Bonferroni (`05_forecast_and_verify.csv`):**
+  * **Kruskal-Wallis (`m = 4`, $\alpha_{\text{bonf}} = 0,0125$):** Đạt **4/4 biến** (`p_value = 0.0`, $H \in [6260,98;\ 35311,40]$), bác bỏ hoàn toàn giả thuyết đồng nhất phân bố giữa 4 cụm.
+  * **Mann-Whitney U hai phía (`m = 24`, $\alpha_{\text{bonf}} \approx 0,002083$):** Đạt **22/24 cặp** (`T`, `rh`, `wv` khác biệt có ý nghĩa thống kê trên `6/6` cặp; riêng `p (mbar)` có 2 cặp cùng nền áp bình thường không vượt ngưỡng Bonferroni là `C0 vs C3` với `p = 0,8104` và `C0 vs C2` với `p = 0,00764` — minh chứng thực tế vai trò kiểm soát dương tính giả của Bonferroni).
+* **Độ ổn định cụm qua 2 giai đoạn (Tránh *Nghịch lý Rhine*, `04_temporal_forecast.png`):** Khi chỉ `fit` `StandardScaler` + `KMeans(K=4)` trên `2009–2012` rồi dự đoán sang `2013–2016`, tỷ lệ 4 chế độ thời tiết giữ ổn định cao với độ lệch tuyệt đối tối đa chỉ **`1,39%`** (`Cụm 0`: `9,33%` vs `10,25%`; `Cụm 1`: `14,50%` vs `13,11%`; `Cụm 2`: `19,43%` vs `19,81%`; `Cụm 3`: `56,74%` vs `56,83%`).
+* **Nghiệm thu End-to-End (`pytest tests/ -v`):** **PASS 15/15** bài kiểm thử độc lập trên toàn bộ 3 tệp test cá nhân (`5/5` Phú + `5/5` Tân + `5/5` Thái).
 
 ---
 

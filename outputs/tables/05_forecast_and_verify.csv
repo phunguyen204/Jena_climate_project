@@ -30,3 +30,7 @@ mann_whitney_u,wv (m/s)|C0_vs_C3,,,,259853863.0,0.0,0.002083,True,,,
 mann_whitney_u,wv (m/s)|C1_vs_C2,,,,117805552.0,0.0,0.002083,True,,,
 mann_whitney_u,wv (m/s)|C1_vs_C3,,,,387786681.0,0.0,0.002083,True,,,
 mann_whitney_u,wv (m/s)|C2_vs_C3,,,,394092170.5,0.0,0.002083,True,,,
+cluster_stability,Cluster_0,,,,,,,,9.33,10.25,0.92
+cluster_stability,Cluster_1,,,,,,,,14.5,13.11,1.39
+cluster_stability,Cluster_2,,,,,,,,19.43,19.81,0.38
+cluster_stability,Cluster_3,,,,,,,,56.74,56.83,0.09
